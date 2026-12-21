@@ -1,83 +1,525 @@
-<html lang="en">
+<!DOCTYPE html>
+
+<html lang="ru">
+
 <head>
-  <meta charset="UTF-8" />
- <meta name="viewport" content="width=device-width, initial-scale=1" />
- <title>White Knight</title>
-  <style>
-    html, body {
-      margin: 0;
-      height: 100%;
-      background: radial-gradient(circle at 50% 30%, #1b1b2a, #0a0a10 80%);      color: #eaeaea;
-      font-family: system-ui, -apple-system, sans-serif;
-      overflow: hidden;
-    }
-    canvas {
-      display: block;
-      width: 100vw;
-      height: 100vh;
-    }
-  </style>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+
+<title>White Knight</title>
+
+<style>
+
+* {
+
+  box-sizing: border-box;
+
+  touch-action: none;
+
+  -webkit-tap-highlight-color: transparent;
+
+}
+
+html, body {
+
+  margin: 0;
+
+  width: 100%;
+
+  height: 100%;
+
+  overflow: hidden;
+
+  background: #111722;
+
+  font-family: Arial, sans-serif;
+
+}
+
+canvas {
+
+  display: block;
+
+  width: 100%;
+
+  height: 100%;
+
+}
+
+.controls {
+
+  position: fixed;
+
+  inset: 0;
+
+  pointer-events: none;
+
+}
+
+.pad {
+
+  position: absolute;
+
+  bottom: 20px;
+
+  display: flex;
+
+  gap: 12px;
+
+  pointer-events: auto;
+
+}
+
+.left { left: 18px; }
+
+.right { right: 18px; }
+
+button {
+
+  width: 65px;
+
+  height: 65px;
+
+  border-radius: 50%;
+
+  border: 2px solid #c6cedb;
+
+  background: #30394bdc;
+
+  color: white;
+
+  font-weight: bold;
+
+  font-size: 13px;
+
+}
+
+button:active {
+
+  background: #aebbd0;
+
+  color: #111;
+
+}
+
+#title {
+
+  position: fixed;
+
+  top: 12px;
+
+  width: 100%;
+
+  text-align: center;
+
+  color: #e4e8ef;
+
+  font-size: 13px;
+
+  letter-spacing: 3px;
+
+  pointer-events: none;
+
+}
+
+</style>
+
 </head>
+
 <body>
+
+<div id="title">WHITE KNIGHT</div>
+
 <canvas id="game"></canvas>
+
+<div class="controls">
+
+  <div class="pad left">
+
+    <button data-key="left">◀</button>
+
+    <button data-key="right">▶</button>
+
+  </div>
+
+  <div class="pad right">
+
+    <button data-action="jump">ПРЫЖОК</button>
+
+    <button data-action="roll">ПЕРЕКАТ</button>
+
+    <button data-action="attack">УДАР</button>
+
+  </div>
+
+</div>
+
 <script>
-const canvas = document.getElementById('game');
-const ctx =
-canvas.getContext('2d');
+
+const canvas = document.getElementById("game");
+
+const ctx = canvas.getContext("2d");
+
+let W, H, ground;
 
 function resize() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
+
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+
+  W = innerWidth;
+
+  H = innerHeight;
+
+  canvas.width = W * dpr;
+
+  canvas.height = H * dpr;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  ground = H * 0.78;
+
 }
-window.addEventListener('resize', resize);
+
 resize();
 
-const knight = {
-  x: 100,
-  y: 100,
-  w: 36,
-  h: 52,
-  vx: 0,
-  vy: 0,
-  speed: 4,
-  onGround: false,
- facing: 1 // 1 вправо, -1 влево
+addEventListener("resize", resize);
+
+const keys = {
+
+  left: false,
+
+  right: false
+
 };
 
-const keys = {}
-window.addEventListener('keydown', e => keys = true);
-window.addEventListener('keyup', e => keys = false);
+const knight = {
 
-function update() {
-  knight.vx = 0;
- if (keys || keys) knight.vx = -knight.speed;
- if (keys || keys) knight.vx = knight.speed;
- if (keys || keys) {
-    if (knight.onGround) {
-      knight.vy = -12;
-      knight.onGround = false;
-    }
- }
+  x: 150,
 
- knight.vy += 0.6; // гравитация knight.x += knight.vx;
- knight.y += knight.vy;
+  y: 0,
 
-const groundY = canvas.height - 80;
- if (knight.y + knight.h >= groundY) {
-     knight.y = groundY - knight.h;
-     knight.vy = 0;
-     knight.onGround = true;
+  vx: 0,
+
+  vy: 0,
+
+  width: 34,
+
+  height: 65,
+
+  speed: 250,
+
+  facing: 1,
+
+  grounded: true,
+
+  rolling: 0,
+
+  attacking: 0
+
+};
+
+knight.y = ground;
+
+function action(name) {
+
+  if (name === "jump" && knight.grounded) {
+
+    knight.vy = -650;
+
+    knight.grounded = false;
+
   }
 
- ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (name === "roll" && knight.grounded && knight.rolling <= 0) {
 
- // фон — дорисуем чуть позже, сейчас просто рыцарь ctx.fillStyle = '#f5f5f5';
- ctx.fillRect(knight.x, knight.y, knight.w, knight.h);
+    knight.rolling = 0.45;
+
+  }
+
+  if (name === "attack") {
+
+    knight.attacking = 0.3;
+
+  }
+
 }
 
-function loop() {
-  update();
-  requestAnimationFrame(loop);
+document.querySelectorAll("[data-key]").forEach(button => {
+
+  const key = button.dataset.key;
+
+  button.addEventListener("pointerdown", e => {
+
+    e.preventDefault();
+
+    keys[key] = true;
+
+    button.setPointerCapture(e.pointerId);
+
+  });
+
+  button.addEventListener("pointerup", () => keys[key] = false);
+
+  button.addEventListener("pointercancel", () => keys[key] = false);
+
+});
+
+document.querySelectorAll("[data-action]").forEach(button => {
+
+  button.addEventListener("pointerdown", e => {
+
+    e.preventDefault();
+
+    action(button.dataset.action);
+
+  });
+
+});
+
+function drawBackground() {
+
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+
+  sky.addColorStop(0, "#111827");
+
+  sky.addColorStop(1, "#48404a");
+
+  ctx.fillStyle = sky;
+
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = "#d8d5ca";
+
+  ctx.beginPath();
+
+  ctx.arc(W * 0.78, H * 0.2, 28, 0, Math.PI * 2);
+
+  ctx.fill();
+
+  ctx.fillStyle = "#242936";
+
+  for (let i = 0; i < W; i += 100) {
+
+    ctx.fillRect(i, ground - 90, 65, 90);
+
+  }
+
+  ctx.fillStyle = "#45434a";
+
+  ctx.fillRect(0, ground, W, H - ground);
+
+  ctx.fillStyle = "#85808a";
+
+  ctx.fillRect(0, ground, W, 3);
+
 }
-loop();
-``` Вставь ровно так, потом жми «Сохранить» / Save. И скажи мне — что видишь после этого: белый прямоугольничек? Или что-то пошло не так?
+
+function drawKnight() {
+
+  ctx.save();
+
+  ctx.translate(knight.x, knight.y);
+
+  if (knight.facing < 0) {
+
+    ctx.scale(-1, 1);
+
+  }
+
+  // Тень
+
+  ctx.fillStyle = "#151515";
+
+  ctx.beginPath();
+
+  ctx.ellipse(0, 2, 25, 6, 0, 0, Math.PI * 2);
+
+  ctx.fill();
+
+  // Ноги
+
+  ctx.fillStyle = "#424b5b";
+
+  ctx.fillRect(-11, -29, 9, 27);
+
+  ctx.fillRect(3, -29, 9, 27);
+
+  // Ботинки
+
+  ctx.fillStyle = "#aab4c3";
+
+  ctx.fillRect(-14, -5, 15, 5);
+
+  ctx.fillRect(1, -5, 15, 5);
+
+  // Красный плащ
+
+  ctx.fillStyle = "#941e2c";
+
+  ctx.beginPath();
+
+  ctx.moveTo(-12, -65);
+
+  ctx.lineTo(-28, -25);
+
+  ctx.lineTo(10, -28);
+
+  ctx.lineTo(9, -65);
+
+  ctx.fill();
+
+  // Броня
+
+  ctx.fillStyle = "#e4e8ee";
+
+  ctx.fillRect(-14, -65, 28, 34);
+
+  ctx.strokeStyle = "#778496";
+
+  ctx.lineWidth = 2;
+
+  ctx.strokeRect(-14, -65, 28, 34);
+
+  // Шлем
+
+  ctx.fillStyle = "#f1f3f6";
+
+  ctx.beginPath();
+
+  ctx.arc(0, -77, 13, 0, Math.PI * 2);
+
+  ctx.fill();
+
+  ctx.stroke();
+
+  // Забрало
+
+  ctx.fillStyle = "#202938";
+
+  ctx.fillRect(3, -80, 10, 4);
+
+  // Копьё
+
+  ctx.strokeStyle = "#c6a875";
+
+  ctx.lineWidth = 3;
+
+  ctx.beginPath();
+
+  ctx.moveTo(13, -49);
+
+  ctx.lineTo(65, -49);
+
+  ctx.stroke();
+
+  ctx.fillStyle = "#e5eaf1";
+
+  ctx.beginPath();
+
+  ctx.moveTo(65, -49);
+
+  ctx.lineTo(78, -54);
+
+  ctx.lineTo(75, -49);
+
+  ctx.lineTo(78, -44);
+
+  ctx.closePath();
+
+  ctx.fill();
+
+  // Атака
+
+  if (knight.attacking > 0) {
+
+    ctx.strokeStyle = "#ffffff";
+
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+
+    ctx.arc(48, -49, 27, -0.7, 0.7);
+
+    ctx.stroke();
+
+  }
+
+  ctx.restore();
+
+}
+
+let previousTime = 0;
+
+function update(time) {
+
+  const dt = Math.min((time - previousTime) / 1000 || 0, 0.033);
+
+  previousTime = time;
+
+  knight.vx = 0;
+
+  if (keys.left) {
+
+    knight.vx = -knight.speed;
+
+    knight.facing = -1;
+
+  }
+
+  if (keys.right) {
+
+    knight.vx = knight.speed;
+
+    knight.facing = 1;
+
+  }
+
+  if (knight.rolling > 0) {
+
+    knight.rolling -= dt;
+
+    knight.vx = knight.facing * 430;
+
+  }
+
+  knight.x += knight.vx * dt;
+
+  knight.x = Math.max(30, Math.min(W - 30, knight.x));
+
+  knight.vy += 1400 * dt;
+
+  knight.y += knight.vy * dt;
+
+  if (knight.y >= ground) {
+
+    knight.y = ground;
+
+    knight.vy = 0;
+
+    knight.grounded = true;
+
+  }
+
+  knight.attacking = Math.max(0, knight.attacking - dt);
+
+  knight.rolling = Math.max(0, knight.rolling);
+
+  ctx.clearRect(0, 0, W, H);
+
+  drawBackground();
+
+  drawKnight();
+
+  requestAnimationFrame(update);
+
+}
+
+requestAnimationFrame(update);
+
+</script>
+
+</body>
+
+</html>
