@@ -1,0 +1,83 @@
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+ <title>White Knight</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: radial-gradient(circle at 50% 30%, #1b1b2a, #0a0a10 80%);      color: #eaeaea;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+const canvas = document.getElementById('game');
+const ctx =
+canvas.getContext('2d');
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const knight = {
+  x: 100,
+  y: 100,
+  w: 36,
+  h: 52,
+  vx: 0,
+  vy: 0,
+  speed: 4,
+  onGround: false,
+ facing: 1 // 1 вправо, -1 влево
+};
+
+const keys = {}
+window.addEventListener('keydown', e => keys = true);
+window.addEventListener('keyup', e => keys = false);
+
+function update() {
+  knight.vx = 0;
+ if (keys || keys) knight.vx = -knight.speed;
+ if (keys || keys) knight.vx = knight.speed;
+ if (keys || keys) {
+    if (knight.onGround) {
+      knight.vy = -12;
+      knight.onGround = false;
+    }
+ }
+
+ knight.vy += 0.6; // гравитация knight.x += knight.vx;
+ knight.y += knight.vy;
+
+const groundY = canvas.height - 80;
+ if (knight.y + knight.h >= groundY) {
+     knight.y = groundY - knight.h;
+     knight.vy = 0;
+     knight.onGround = true;
+  }
+
+ ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+ // фон — дорисуем чуть позже, сейчас просто рыцарь ctx.fillStyle = '#f5f5f5';
+ ctx.fillRect(knight.x, knight.y, knight.w, knight.h);
+}
+
+function loop() {
+  update();
+  requestAnimationFrame(loop);
+}
+loop();
+``` Вставь ровно так, потом жми «Сохранить» / Save. И скажи мне — что видишь после этого: белый прямоугольничек? Или что-то пошло не так?
